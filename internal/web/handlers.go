@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -201,7 +202,8 @@ func (s *server) handleArticle(w http.ResponseWriter, r *http.Request) {
 		Item    store.Item
 		When    string
 		Content string
-	}{it, when, content}
+		VideoID string
+	}{it, when, content, youtubeID(it)}
 	s.render(w, "article", it.Title, "reader", data)
 }
 
@@ -371,6 +373,36 @@ func toItemView(it store.Item) itemView {
 		Read:      it.Read,
 		Starred:   it.Starred,
 	}
+}
+
+// ytIDPattern matches the character set YouTube uses for video IDs, guarding the
+// value before it goes into an embed URL.
+var ytIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{6,20}$`)
+
+// youtubeID returns the video ID for a YouTube item so the article page can
+// embed a player, or "" for non-YouTube items. YouTube feeds carry a stable
+// "yt:video:<id>" GUID; we fall back to parsing watch/shorts/youtu.be links.
+func youtubeID(it store.Item) string {
+	id := ""
+	if rest, ok := strings.CutPrefix(it.GUID, "yt:video:"); ok {
+		id = rest
+	} else if u, err := url.Parse(it.Link); err == nil {
+		host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+		switch host {
+		case "youtu.be":
+			id = strings.Trim(u.Path, "/")
+		case "youtube.com", "m.youtube.com":
+			if v := u.Query().Get("v"); v != "" {
+				id = v
+			} else if p := strings.Split(strings.Trim(u.Path, "/"), "/"); len(p) == 2 && (p[0] == "shorts" || p[0] == "embed") {
+				id = p[1]
+			}
+		}
+	}
+	if ytIDPattern.MatchString(id) {
+		return id
+	}
+	return ""
 }
 
 // safeImageURL accepts only http(s) thumbnails, resolving a relative URL against

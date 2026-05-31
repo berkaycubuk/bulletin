@@ -9,6 +9,13 @@
     {{if .Item.Author}} · {{.Item.Author}}{{end}}
     {{if .Item.Link}} · <a href="{{.Item.Link}}" target="_blank" rel="noopener">original ↗</a>{{end}}
   </div>
+  {{if .VideoID}}
+  <div class="video-embed">
+    <iframe src="https://www.youtube-nocookie.com/embed/{{.VideoID}}" title="{{.Item.Title}}"
+      loading="lazy" allowfullscreen
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+  </div>
+  {{end}}
   <div class="article-body">{{safeHTML .Content}}</div>
 </article>
 {{end}}

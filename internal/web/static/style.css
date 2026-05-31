@@ -201,6 +201,8 @@ button.dismiss:hover, .feed-table .del:hover { color: var(--accent); border-colo
 .article h1 { font-family: var(--serif); font-size: 2rem; line-height: 1.15; margin: 0.6rem 0 0.4rem; }
 .article-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--rule); }
 .article-meta .src { color: var(--accent); }
+.video-embed { position: relative; aspect-ratio: 16 / 9; margin: 0 0 1.5rem; border-radius: 8px; overflow: hidden; background: #000; }
+.video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .article-body { font-family: var(--serif); font-size: 1.08rem; line-height: 1.7; }
 .article-body img { max-width: 100%; height: auto; }
 .article-body pre { overflow-x: auto; background: #f0ece3; padding: 0.75rem; border-radius: 6px; }

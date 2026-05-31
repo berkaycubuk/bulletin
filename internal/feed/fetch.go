@@ -139,6 +139,16 @@ func firstImage(gi *gofeed.Item, content string) string {
 			}
 		}
 	}
+	// YouTube nests the thumbnail one level down, inside <media:group>.
+	for _, grp := range gi.Extensions["media"]["group"] {
+		for _, key := range []string{"thumbnail", "content"} {
+			for _, ext := range grp.Children[key] {
+				if u := strings.TrimSpace(ext.Attrs["url"]); u != "" {
+					return u
+				}
+			}
+		}
+	}
 	// Image enclosures (podcasts/news often attach a cover image).
 	for _, enc := range gi.Enclosures {
 		if strings.HasPrefix(enc.Type, "image/") {
