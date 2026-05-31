@@ -75,8 +75,11 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 	if err != nil {
 		return sum, err
 	}
+	subscribedCh := subscribedChannels(subscribed)
+	decidedCh := decidedChannels(decided)
 
 	candidates := map[string]*candidate{}
+	ytCandidates := map[string]*ytCandidate{}
 	for _, src := range sources {
 		srcDomain := registrableDomain(firstNonEmpty(src.SiteURL, src.FeedURL))
 		for _, it := range src.Items {
@@ -85,6 +88,10 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 			pageLinks = resolveAll(it.Link, pageLinks)
 
 			for _, fl := range feedLinks {
+				if isYouTubeHost(fl) {
+					addYouTubeCandidate(ytCandidates, fl, src.FeedURL)
+					continue
+				}
 				dom := registrableDomain(fl)
 				if dom == "" || subscribedDomains[dom] {
 					continue
@@ -96,6 +103,10 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 				}
 			}
 			for _, pl := range pageLinks {
+				if isYouTubeHost(pl) {
+					addYouTubeCandidate(ytCandidates, pl, src.FeedURL)
+					continue
+				}
 				dom := registrableDomain(pl)
 				if dom == "" || dom == srcDomain || subscribedDomains[dom] {
 					continue
@@ -108,7 +119,7 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 			}
 		}
 	}
-	sum.Candidates = len(candidates)
+	sum.Candidates = len(candidates) + len(ytCandidates)
 
 	// Decide what to probe vs. serve from cache (DB reads happen serially here).
 	type job struct {
@@ -201,6 +212,16 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 		}
 		sum.Found++
 	}
+
+	// YouTube channels share one domain, so they're resolved on a separate,
+	// per-channel track rather than through the domain probe above.
+	ytProbed, ytFound, err := processYouTube(ctx, st, ytCandidates, subscribedCh, decidedCh)
+	if err != nil {
+		return sum, err
+	}
+	sum.Probed += ytProbed
+	sum.Found += ytFound
+
 	return sum, nil
 }
 
@@ -208,6 +229,15 @@ func Process(ctx context.Context, st *store.Store, sources []Source) (Summary, e
 // page's declared <link rel="alternate"> feeds, then common feed paths,
 // validating each candidate actually parses as a feed. Returns "" if none.
 func ProbeForFeed(ctx context.Context, startURL string) (feedURL, title string) {
+	// YouTube channels need channel-ID resolution, not homepage/path probing:
+	// a pasted channel/handle/video URL maps to feeds/videos.xml?channel_id=...
+	if isYouTubeHost(startURL) {
+		if _, refURL, directFeed, ok := youtubeRef(startURL); ok {
+			return resolveAndValidateYT(ctx, &ytCandidate{refURL: refURL, directFeed: directFeed})
+		}
+		return "", ""
+	}
+
 	// 1. Maybe startURL is itself a feed.
 	if t, ok := validateFeed(ctx, startURL); ok {
 		return startURL, t
