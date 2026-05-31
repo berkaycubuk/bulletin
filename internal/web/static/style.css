@@ -114,6 +114,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
   border-bottom: 1px solid var(--rule);
 }
 .clip.read { opacity: 0.55; }
+.clip-thumb { display: block; margin: 0 0 0.5rem; }
+.clip-thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--rule);
+  display: block;
+}
 .clip .headline {
   font-family: var(--serif);
   font-size: 1.12rem;
@@ -167,6 +176,16 @@ button.dismiss:hover, .feed-table .del:hover { color: var(--accent); border-colo
 .item-list { list-style: none; margin: 0; padding: 0; }
 .row { display: flex; gap: 0.75rem; padding: 0.85rem 0; border-bottom: 1px solid var(--rule); align-items: flex-start; }
 .row.read .row-title { color: var(--muted); font-weight: 400; }
+.row-thumb { flex: 0 0 auto; display: block; }
+.row-thumb img {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--rule);
+  display: block;
+}
+@media (max-width: 560px) { .row-thumb img { width: 64px; height: 48px; } }
 .row-main { flex: 1; min-width: 0; }
 .row-title { font-family: var(--serif); font-size: 1.1rem; font-weight: 700; color: var(--ink); }
 .row-meta { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }

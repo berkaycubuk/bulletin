@@ -102,6 +102,10 @@ func Refresh(ctx context.Context, st *store.Store, opts Options) (Summary, error
 			}
 			if inserted {
 				sum.NewItems++
+			} else {
+				// Existing row: fill in an image if it didn't have one (e.g. stored
+				// before image support, or the feed only just added a thumbnail).
+				_ = st.BackfillItemImage(f.ID, it.GUID, it.ImageURL)
 			}
 		}
 	}

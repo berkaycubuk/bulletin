@@ -12,6 +12,7 @@ import (
 
 	"github.com/berkaycubuk/bulletin/internal/store"
 	"github.com/mmcdole/gofeed"
+	"golang.org/x/net/html"
 )
 
 // UserAgent identifies the client to feed servers.
@@ -117,6 +118,65 @@ func toItem(gi *gofeed.Item) store.Item {
 		Author:      author,
 		ContentHTML: content,
 		Summary:     strings.TrimSpace(gi.Description),
+		ImageURL:    firstImage(gi, content),
 		PublishedAt: published,
 	}
+}
+
+// firstImage picks a representative image URL for an item, preferring the
+// feed's structured fields and falling back to the first <img> in the content.
+func firstImage(gi *gofeed.Item, content string) string {
+	if gi.Image != nil {
+		if u := strings.TrimSpace(gi.Image.URL); u != "" {
+			return u
+		}
+	}
+	// media:thumbnail / media:content (Media RSS), used by many news feeds.
+	for _, key := range []string{"thumbnail", "content"} {
+		for _, ext := range gi.Extensions["media"][key] {
+			if u := strings.TrimSpace(ext.Attrs["url"]); u != "" {
+				return u
+			}
+		}
+	}
+	// Image enclosures (podcasts/news often attach a cover image).
+	for _, enc := range gi.Enclosures {
+		if strings.HasPrefix(enc.Type, "image/") {
+			if u := strings.TrimSpace(enc.URL); u != "" {
+				return u
+			}
+		}
+	}
+	return firstIMGSrc(content)
+}
+
+// firstIMGSrc returns the src of the first <img> in an HTML fragment, or "".
+func firstIMGSrc(htmlStr string) string {
+	if strings.TrimSpace(htmlStr) == "" {
+		return ""
+	}
+	doc, err := html.Parse(strings.NewReader(htmlStr))
+	if err != nil {
+		return ""
+	}
+	var src string
+	var walk func(*html.Node) bool
+	walk = func(n *html.Node) bool {
+		if n.Type == html.ElementNode && n.Data == "img" {
+			for _, a := range n.Attr {
+				if a.Key == "src" && strings.TrimSpace(a.Val) != "" {
+					src = strings.TrimSpace(a.Val)
+					return true
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if walk(c) {
+				return true
+			}
+		}
+		return false
+	}
+	walk(doc)
+	return src
 }

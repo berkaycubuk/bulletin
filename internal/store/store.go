@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -13,6 +14,12 @@ import (
 
 //go:embed schema.sql
 var schemaSQL string
+
+// migrations are idempotent ALTERs applied after the base schema, so databases
+// created by an older binary gain columns added later.
+var migrations = []string{
+	`ALTER TABLE items ADD COLUMN image_url TEXT NOT NULL DEFAULT ''`,
+}
 
 // Store wraps the SQLite database connection.
 type Store struct {
@@ -50,6 +57,14 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+	// Migrate databases created before a column existed. ADD COLUMN errors on
+	// an already-present column; that's expected on up-to-date schemas.
+	for _, alter := range migrations {
+		if _, err := db.Exec(alter); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			db.Close()
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+	}
 	return &Store{db: db}, nil
 }
 
@@ -85,6 +100,7 @@ type Item struct {
 	Author      string
 	ContentHTML string
 	Summary     string
+	ImageURL    string
 	PublishedAt sql.NullTime
 	FetchedAt   time.Time
 	Read        bool

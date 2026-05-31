@@ -159,15 +159,28 @@ func (s *Store) SetFeedMeta(id int64, title, siteURL string) error {
 // UpsertItem inserts an item if its (feed_id, guid) is new. Returns true if inserted.
 func (s *Store) UpsertItem(it Item) (bool, error) {
 	res, err := s.db.Exec(
-		`INSERT INTO items (feed_id, guid, link, title, author, content_html, summary, published_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO items (feed_id, guid, link, title, author, content_html, summary, image_url, published_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT(feed_id, guid) DO NOTHING`,
-		it.FeedID, it.GUID, it.Link, it.Title, it.Author, it.ContentHTML, it.Summary, it.PublishedAt)
+		it.FeedID, it.GUID, it.Link, it.Title, it.Author, it.ContentHTML, it.Summary, it.ImageURL, it.PublishedAt)
 	if err != nil {
 		return false, err
 	}
 	n, _ := res.RowsAffected()
 	return n > 0, nil
+}
+
+// BackfillItemImage sets image_url on an existing item only when it is currently
+// empty, letting a re-fetch fill in images for items stored before image support
+// (UpsertItem leaves existing rows untouched). A no-op when imageURL is empty.
+func (s *Store) BackfillItemImage(feedID int64, guid, imageURL string) error {
+	if imageURL == "" {
+		return nil
+	}
+	_, err := s.db.Exec(
+		`UPDATE items SET image_url = ? WHERE feed_id = ? AND guid = ? AND image_url = ''`,
+		imageURL, feedID, guid)
+	return err
 }
 
 // ItemFilter controls listing of items.
@@ -181,12 +194,12 @@ type ItemFilter struct {
 }
 
 const itemCols = `i.id, i.feed_id, f.title, i.guid, i.link, i.title, i.author,
-	i.content_html, i.summary, i.published_at, i.fetched_at, i.read, i.starred`
+	i.content_html, i.summary, i.image_url, i.published_at, i.fetched_at, i.read, i.starred`
 
 func scanItem(row interface{ Scan(...any) error }) (Item, error) {
 	var it Item
 	err := row.Scan(&it.ID, &it.FeedID, &it.FeedTitle, &it.GUID, &it.Link, &it.Title,
-		&it.Author, &it.ContentHTML, &it.Summary, &it.PublishedAt, &it.FetchedAt,
+		&it.Author, &it.ContentHTML, &it.Summary, &it.ImageURL, &it.PublishedAt, &it.FetchedAt,
 		&it.Read, &it.Starred)
 	return it, err
 }

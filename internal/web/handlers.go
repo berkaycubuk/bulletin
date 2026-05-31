@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -64,6 +65,7 @@ type itemView struct {
 	ID        int64
 	Title     string
 	Link      string
+	Image     string
 	FeedTitle string
 	Excerpt   string
 	When      string
@@ -362,12 +364,42 @@ func toItemView(it store.Item) itemView {
 		ID:        it.ID,
 		Title:     it.Title,
 		Link:      it.Link,
+		Image:     safeImageURL(it.ImageURL, it.Link),
 		FeedTitle: feedLabel(it.FeedTitle),
 		Excerpt:   excerpt(src, 220),
 		When:      when,
 		Read:      it.Read,
 		Starred:   it.Starred,
 	}
+}
+
+// safeImageURL accepts only http(s) thumbnails, resolving a relative URL against
+// the item's link. Protocol-relative URLs are upgraded to https. Anything else
+// (data:, javascript:, unparseable) is dropped so templates never emit it.
+func safeImageURL(raw, base string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	if !u.IsAbs() {
+		if b, err := url.Parse(base); err == nil {
+			u = b.ResolveReference(u)
+		}
+	}
+	switch u.Scheme {
+	case "http", "https":
+		return u.String()
+	case "":
+		if u.Host != "" { // protocol-relative //host/path
+			u.Scheme = "https"
+			return u.String()
+		}
+	}
+	return ""
 }
 
 func humanWhen(t time.Time) string {

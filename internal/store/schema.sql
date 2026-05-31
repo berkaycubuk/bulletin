@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS items (
     author       TEXT NOT NULL DEFAULT '',
     content_html TEXT NOT NULL DEFAULT '',
     summary      TEXT NOT NULL DEFAULT '',
+    image_url    TEXT NOT NULL DEFAULT '',
     published_at TIMESTAMP,
     fetched_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     read         INTEGER NOT NULL DEFAULT 0,

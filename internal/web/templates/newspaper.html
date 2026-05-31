@@ -27,6 +27,7 @@
       <div class="columns">
         {{range .Items}}
         <article class="clip {{if .Read}}read{{end}}">
+          {{if .Image}}<a class="clip-thumb" href="{{.Link}}" target="_blank" rel="noopener"><img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.clip-thumb').remove()"></a>{{end}}
           <a class="headline" href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
           <div class="byline">{{.When}}</div>
           {{if .Excerpt}}<p class="excerpt">{{.Excerpt}}</p>{{end}}
