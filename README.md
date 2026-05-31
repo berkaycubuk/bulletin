@@ -12,6 +12,24 @@ feed links and outbound/blogroll links, probes those sites for feeds, and ranks
 candidates by how many of your existing feeds point to them. You approve the ones
 you want.
 
+## Screenshots
+
+**Newspaper** — the daily digest front page, with discovered feeds in the sidebar.
+
+![Newspaper digest](docs/screenshots/newspaper.png)
+
+**Reader** — a focused, distraction-free view of a single article.
+
+![Reader view](docs/screenshots/reader.png)
+
+**Feeds** — add and manage your subscriptions, with unread counts.
+
+![Feeds list](docs/screenshots/feeds.png)
+
+**Discover** — feeds found in what you already read, ranked and ready to follow.
+
+![Discovered feeds](docs/screenshots/discover.png)
+
 ## Install
 
 ```sh
