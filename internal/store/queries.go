@@ -207,10 +207,10 @@ func scanItem(row interface{ Scan(...any) error }) (Item, error) {
 	return it, err
 }
 
-// ListItems returns items matching the filter, newest first by published/fetched time.
-func (s *Store) ListItems(f ItemFilter) ([]Item, error) {
-	var where []string
-	var args []any
+// itemWhere builds the shared WHERE fragments and bind args for item queries.
+// It covers every ItemFilter predicate except Limit/Offset/Random, which only
+// affect result shape and are applied by the caller.
+func itemWhere(f ItemFilter) (where []string, args []any) {
 	if f.FeedID != 0 {
 		where = append(where, "i.feed_id = ?")
 		args = append(args, f.FeedID)
@@ -238,6 +238,12 @@ func (s *Store) ListItems(f ItemFilter) ([]Item, error) {
 			OR i.link LIKE '%youtube.com/embed/%'
 			OR i.link LIKE '%youtu.be/%')`)
 	}
+	return where, args
+}
+
+// ListItems returns items matching the filter, newest first by published/fetched time.
+func (s *Store) ListItems(f ItemFilter) ([]Item, error) {
+	where, args := itemWhere(f)
 	q := `SELECT ` + itemCols + ` FROM items i JOIN feeds f ON f.id = i.feed_id`
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
@@ -279,6 +285,49 @@ func (s *Store) GetItem(id int64) (Item, error) {
 		return Item{}, ErrNotFound
 	}
 	return it, err
+}
+
+// AdjacentItems returns the items neighbouring cur within the same filtered,
+// newest-first list that ListItems would produce: prev is the next-newer item
+// and next is the next-older one. Either is nil at the ends of the list. The
+// filter's Limit/Offset/Random fields are ignored.
+func (s *Store) AdjacentItems(cur Item, f ItemFilter) (prev, next *Item, err error) {
+	key := cur.FetchedAt
+	if cur.PublishedAt.Valid {
+		key = cur.PublishedAt.Time
+	}
+	base, baseArgs := itemWhere(f)
+
+	// find walks one step away from cur using the same (time, id) sort key as
+	// ListItems. cmp/order are ">"/"ASC" for the newer neighbour and "<"/"DESC"
+	// for the older one; the tuple comparison breaks time ties on id.
+	find := func(cmp, order string) (*Item, error) {
+		where := append([]string{}, base...)
+		where = append(where,
+			"(COALESCE(i.published_at, i.fetched_at) "+cmp+" ?"+
+				" OR (COALESCE(i.published_at, i.fetched_at) = ? AND i.id "+cmp+" ?))")
+		args := append([]any{}, baseArgs...)
+		args = append(args, key.UTC(), key.UTC(), cur.ID)
+		q := `SELECT ` + itemCols + ` FROM items i JOIN feeds f ON f.id = i.feed_id WHERE ` +
+			strings.Join(where, " AND ") +
+			` ORDER BY COALESCE(i.published_at, i.fetched_at) ` + order + `, i.id ` + order + ` LIMIT 1`
+		it, err := scanItem(s.db.QueryRow(q, args...))
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &it, nil
+	}
+
+	if prev, err = find(">", "ASC"); err != nil {
+		return nil, nil, err
+	}
+	if next, err = find("<", "DESC"); err != nil {
+		return nil, nil, err
+	}
+	return prev, next, nil
 }
 
 // UndiscoveredItems returns items not yet processed by the discovery pass,

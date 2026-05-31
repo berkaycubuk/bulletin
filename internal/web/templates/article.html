@@ -1,13 +1,18 @@
 {{define "body"}}
 {{with .Data}}
 <article class="article">
-  <a class="back" href="javascript:history.back()">← Back</a>
+  <a class="back" href="{{if .BackURL}}{{.BackURL}}{{else}}javascript:history.back(){{end}}">← Back</a>
   <h1>{{.Item.Title}}</h1>
   <div class="article-meta">
     <span class="src">{{.Item.FeedTitle}}</span>
     {{if .When}} · {{.When}}{{end}}
     {{if .Item.Author}} · {{.Item.Author}}{{end}}
     {{if .Item.Link}} · <a href="{{.Item.Link}}" target="_blank" rel="noopener">original ↗</a>{{end}}
+  </div>
+  <div class="article-actions">
+    <button class="star {{if .Item.Starred}}on{{end}}" data-star="{{.Item.ID}}" title="Star">★</button>
+    <button class="mark" data-read="{{.Item.ID}}" data-row="{{.Item.ID}}" title="Toggle read / unread">{{if .Item.Read}}✓{{else}}○{{end}}</button>
+    {{if .Item.Link}}<a class="ext" href="{{.Item.Link}}" target="_blank" rel="noopener" title="Open original">↗</a>{{end}}
   </div>
   {{if .VideoID}}
   <div class="video-embed">
@@ -17,6 +22,12 @@
   </div>
   {{end}}
   <div class="article-body">{{safeHTML .Content}}</div>
+  {{if or .Prev .Next}}
+  <nav class="article-nav">
+    {{if .Prev}}<a class="article-nav-prev" href="{{.Prev.URL}}"><span class="dir">‹ Newer</span><span class="t">{{.Prev.Title}}</span></a>{{else}}<span class="article-nav-prev disabled"><span class="dir">‹ Newer</span></span>{{end}}
+    {{if .Next}}<a class="article-nav-next" href="{{.Next.URL}}"><span class="dir">Older ›</span><span class="t">{{.Next.Title}}</span></a>{{else}}<span class="article-nav-next disabled"><span class="dir">Older ›</span></span>{{end}}
+  </nav>
+  {{end}}
 </article>
 {{end}}
 {{end}}

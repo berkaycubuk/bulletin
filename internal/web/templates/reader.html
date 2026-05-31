@@ -1,5 +1,6 @@
 {{define "body"}}
 {{with .Data}}
+{{$view := .View}}{{$feed := .FeedID}}
 <div class="reader">
   <div class="reader-tabs">
     <a href="/reader?view=unread" class="{{if eq .View "unread"}}on{{end}}">Unread</a>
@@ -15,9 +16,9 @@
     {{range .Items}}
     <li class="row {{if .Read}}read{{end}}" data-row="{{.ID}}">
       <button class="star {{if .Starred}}on{{end}}" data-star="{{.ID}}" title="Star">★</button>
-      {{if .Image}}<a class="row-thumb" href="/item/{{.ID}}"><img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.row-thumb').remove()"></a>{{end}}
+      {{if .Image}}<a class="row-thumb" href="/item/{{.ID}}?view={{$view}}{{if $feed}}&feed={{$feed}}{{end}}"><img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.row-thumb').remove()"></a>{{end}}
       <div class="row-main">
-        <a class="row-title" href="/item/{{.ID}}">{{.Title}}</a>
+        <a class="row-title" href="/item/{{.ID}}?view={{$view}}{{if $feed}}&feed={{$feed}}{{end}}">{{.Title}}</a>
         <div class="row-meta"><span class="src">{{.FeedTitle}}</span> · {{.When}}</div>
         {{if .Excerpt}}<p class="row-excerpt">{{.Excerpt}}</p>{{end}}
       </div>

@@ -18,12 +18,12 @@
   <div class="video-grid">
     {{range .Items}}
     <article class="vcard {{if .Read}}read{{end}}">
-      <a class="vthumb" href="/item/{{.ID}}">
+      <a class="vthumb" href="/item/{{.ID}}?view=video">
         <img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
         <span class="vplay" aria-hidden="true">▶</span>
       </a>
       <div class="vmeta">
-        <a class="vtitle" href="/item/{{.ID}}">{{.Title}}</a>
+        <a class="vtitle" href="/item/{{.ID}}?view=video">{{.Title}}</a>
         <div class="vsub"><span class="src">{{.FeedTitle}}</span> · {{.When}}</div>
       </div>
     </article>

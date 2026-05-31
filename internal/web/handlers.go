@@ -81,6 +81,13 @@ type group struct {
 	Items     []itemView
 }
 
+// navLink points at a neighbouring article from the reader, used for the
+// prev/next ("what's next") controls on the article page.
+type navLink struct {
+	URL   string
+	Title string
+}
+
 type newspaperData struct {
 	Date        string
 	PrevDate    string
@@ -200,6 +207,7 @@ func (s *server) handleReader(w http.ResponseWriter, r *http.Request) {
 	}
 	data := struct {
 		View    string
+		FeedID  int64
 		Items   []itemView
 		Page    int
 		HasPrev bool
@@ -208,6 +216,7 @@ func (s *server) handleReader(w http.ResponseWriter, r *http.Request) {
 		NextURL string
 	}{
 		View:    view,
+		FeedID:  feedID,
 		Items:   views,
 		Page:    page,
 		HasPrev: page > 1,
@@ -271,6 +280,7 @@ func (s *server) handleArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = s.st.SetRead(id, true) // opening marks read
+	it.Read = true             // reflect it in the view we just fetched
 	when := ""
 	if it.PublishedAt.Valid {
 		when = it.PublishedAt.Time.Local().Format("Mon, 02 Jan 2006 15:04")
@@ -284,8 +294,61 @@ func (s *server) handleArticle(w http.ResponseWriter, r *http.Request) {
 		When    string
 		Content string
 		VideoID string
-	}{it, when, content, youtubeID(it)}
-	s.render(w, "article", it.Title, "reader", data)
+		BackURL string
+		Prev    *navLink
+		Next    *navLink
+	}{Item: it, When: when, Content: content, VideoID: youtubeID(it)}
+
+	// When the reader or video grid links here it carries its list context
+	// (view + feed) so we can offer prev/next navigation through that same list.
+	q := r.URL.Query()
+	view := q.Get("view")
+	active := "reader"
+	listURL := "/reader"
+	filter := store.ItemFilter{}
+	switch view {
+	case "starred":
+		filter.StarredOnly = true
+	case "all":
+		// no filter
+	case "unread":
+		filter.UnreadOnly = true
+	case "video":
+		filter.VideoOnly = true
+		active = "video"
+		listURL = "/video"
+	default:
+		view = ""
+	}
+	if view != "" {
+		var feedID int64
+		if fid := q.Get("feed"); fid != "" {
+			if id, err := strconv.ParseInt(fid, 10, 64); err == nil {
+				feedID = id
+				filter.FeedID = id
+			}
+		}
+		ctx := url.Values{"view": {view}}
+		if feedID != 0 {
+			ctx.Set("feed", strconv.FormatInt(feedID, 10))
+		}
+		data.BackURL = listURL
+		if view != "video" {
+			data.BackURL = listURL + "?" + ctx.Encode()
+		}
+		itemURL := func(target int64) string {
+			return "/item/" + strconv.FormatInt(target, 10) + "?" + ctx.Encode()
+		}
+		if prev, next, err := s.st.AdjacentItems(it, filter); err == nil {
+			if prev != nil {
+				data.Prev = &navLink{URL: itemURL(prev.ID), Title: prev.Title}
+			}
+			if next != nil {
+				data.Next = &navLink{URL: itemURL(next.ID), Title: next.Title}
+			}
+		}
+	}
+	s.render(w, "article", it.Title, active, data)
 }
 
 func (s *server) handleToggleRead(w http.ResponseWriter, r *http.Request) {
