@@ -12,6 +12,7 @@
     <nav>
       <a href="/" class="{{if eq .Active "newspaper"}}on{{end}}">Newspaper</a>
       <a href="/reader" class="{{if eq .Active "reader"}}on{{end}}">Reader</a>
+      <a href="/video" class="{{if eq .Active "video"}}on{{end}}">Video</a>
       <a href="/feeds" class="{{if eq .Active "feeds"}}on{{end}}">Feeds</a>
       <a href="/discover" class="{{if eq .Active "discover"}}on{{end}}">Discover{{if .DiscoverCount}} <span class="badge">{{.DiscoverCount}}</span>{{end}}</a>
     </nav>

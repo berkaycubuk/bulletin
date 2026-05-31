@@ -19,6 +19,7 @@ func (s *server) routes(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /", s.handleNewspaper)
 	mux.HandleFunc("GET /reader", s.handleReader)
+	mux.HandleFunc("GET /video", s.handleVideo)
 	mux.HandleFunc("GET /item/{id}", s.handleArticle)
 	mux.HandleFunc("POST /item/{id}/read", s.handleToggleRead)
 	mux.HandleFunc("POST /item/{id}/star", s.handleToggleStar)
@@ -67,6 +68,7 @@ type itemView struct {
 	Title     string
 	Link      string
 	Image     string
+	VideoID   string
 	FeedTitle string
 	Excerpt   string
 	When      string
@@ -177,6 +179,33 @@ func (s *server) handleReader(w http.ResponseWriter, r *http.Request) {
 		Items []itemView
 	}{view, views}
 	s.render(w, "reader", "Reader", "reader", data)
+}
+
+// handleVideo renders a YouTube-style grid of the video items found in the
+// current feeds. An item counts as a video when youtubeID can pull a video ID
+// from its GUID or link; thumbnails fall back to YouTube's still when the feed
+// carried none.
+func (s *server) handleVideo(w http.ResponseWriter, r *http.Request) {
+	items, err := s.st.ListItems(store.ItemFilter{Limit: 300})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	views := make([]itemView, 0, 48)
+	for _, it := range items {
+		v := toItemView(it)
+		if v.VideoID == "" {
+			continue
+		}
+		if v.Image == "" {
+			v.Image = "https://i.ytimg.com/vi/" + v.VideoID + "/hqdefault.jpg"
+		}
+		views = append(views, v)
+	}
+	data := struct {
+		Items []itemView
+	}{views}
+	s.render(w, "video", "Video", "video", data)
 }
 
 func (s *server) handleArticle(w http.ResponseWriter, r *http.Request) {
@@ -367,6 +396,7 @@ func toItemView(it store.Item) itemView {
 		Title:     it.Title,
 		Link:      it.Link,
 		Image:     safeImageURL(it.ImageURL, it.Link),
+		VideoID:   youtubeID(it),
 		FeedTitle: feedLabel(it.FeedTitle),
 		Excerpt:   excerpt(src, 220),
 		When:      when,

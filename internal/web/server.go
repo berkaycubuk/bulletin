@@ -95,7 +95,7 @@ func (s *server) refreshLoop(ctx context.Context) {
 }
 
 func (s *server) parseTemplates() error {
-	pages := []string{"newspaper", "reader", "article", "feeds", "discover"}
+	pages := []string{"newspaper", "reader", "video", "article", "feeds", "discover"}
 	funcs := template.FuncMap{
 		"safeHTML": func(s string) template.HTML { return template.HTML(s) },
 	}

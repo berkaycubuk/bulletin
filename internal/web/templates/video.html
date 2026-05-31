@@ -1,0 +1,26 @@
+{{define "body"}}
+{{with .Data}}
+<div class="video-page">
+  <h1 class="video-head">Video</h1>
+
+  {{if not .Items}}
+  <p class="empty">No videos in your feeds yet. Subscribe to a YouTube channel (or any feed with video) and hit Refresh.</p>
+  {{end}}
+
+  <div class="video-grid">
+    {{range .Items}}
+    <article class="vcard {{if .Read}}read{{end}}">
+      <a class="vthumb" href="/item/{{.ID}}">
+        <img src="{{.Image}}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+        <span class="vplay" aria-hidden="true">▶</span>
+      </a>
+      <div class="vmeta">
+        <a class="vtitle" href="/item/{{.ID}}">{{.Title}}</a>
+        <div class="vsub"><span class="src">{{.FeedTitle}}</span> · {{.When}}</div>
+      </div>
+    </article>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{end}}

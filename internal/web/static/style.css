@@ -195,6 +195,45 @@ button.dismiss:hover, .feed-table .del:hover { color: var(--accent); border-colo
 .row-side .ext, .row-side .mark { color: var(--muted); }
 .mark { background: none; border: 0; cursor: pointer; font-size: 1rem; color: var(--muted); }
 
+/* ---------- Video ---------- */
+.video-head { font-family: var(--serif); font-size: 2rem; margin: 0 0 1.25rem; }
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.6rem 1.25rem;
+}
+.vcard.read { opacity: 0.6; }
+.vthumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--rule);
+}
+.vthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vplay {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.8rem;
+  background: rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.vthumb:hover .vplay { opacity: 1; }
+.vmeta { margin-top: 0.6rem; }
+.vtitle {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+  line-height: 1.25;
+  display: block;
+}
+.vtitle:hover { color: var(--accent); text-decoration: none; }
+.vsub { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+.vsub .src { color: var(--accent); }
+
 /* ---------- Article ---------- */
 .article { max-width: 720px; margin: 0 auto; background: var(--paper); padding: 2rem 2.25rem; border: 1px solid var(--rule); border-radius: 8px; }
 .article .back { font-size: 0.85rem; color: var(--muted); }
