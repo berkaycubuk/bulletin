@@ -191,6 +191,9 @@ type ItemFilter struct {
 	Since      time.Time // zero = no lower bound
 	Until      time.Time // zero = no upper bound
 	Limit      int       // 0 = no limit
+	Offset     int       // 0 = from the start
+	VideoOnly  bool      // only items that look like videos (YouTube GUID/link)
+	Random     bool      // shuffle order instead of newest-first
 }
 
 const itemCols = `i.id, i.feed_id, f.title, i.guid, i.link, i.title, i.author,
@@ -226,13 +229,31 @@ func (s *Store) ListItems(f ItemFilter) ([]Item, error) {
 		where = append(where, "COALESCE(i.published_at, i.fetched_at) < ?")
 		args = append(args, f.Until.UTC())
 	}
+	if f.VideoOnly {
+		// Approximate video detection at the SQL level; the caller still
+		// validates each candidate with youtubeID before display.
+		where = append(where, `(i.guid LIKE 'yt:video:%'
+			OR i.link LIKE '%youtube.com/watch%'
+			OR i.link LIKE '%youtube.com/shorts/%'
+			OR i.link LIKE '%youtube.com/embed/%'
+			OR i.link LIKE '%youtu.be/%')`)
+	}
 	q := `SELECT ` + itemCols + ` FROM items i JOIN feeds f ON f.id = i.feed_id`
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
 	}
-	q += " ORDER BY COALESCE(i.published_at, i.fetched_at) DESC, i.id DESC"
+	if f.Random {
+		q += " ORDER BY RANDOM()"
+	} else {
+		q += " ORDER BY COALESCE(i.published_at, i.fetched_at) DESC, i.id DESC"
+	}
 	if f.Limit > 0 {
 		q += " LIMIT " + strconv.Itoa(f.Limit)
+	} else if f.Offset > 0 {
+		q += " LIMIT -1" // SQLite requires a LIMIT before OFFSET
+	}
+	if f.Offset > 0 {
+		q += " OFFSET " + strconv.Itoa(f.Offset)
 	}
 	rows, err := s.db.Query(q, args...)
 	if err != nil {

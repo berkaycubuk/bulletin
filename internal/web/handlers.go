@@ -147,10 +147,12 @@ func (s *server) handleNewspaper(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "newspaper", "Newspaper", "newspaper", data)
 }
 
+const readerPageSize = 50
+
 func (s *server) handleReader(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	filter := store.ItemFilter{Limit: 100}
 	view := q.Get("view")
+	filter := store.ItemFilter{}
 	switch view {
 	case "starred":
 		filter.StarredOnly = true
@@ -160,38 +162,84 @@ func (s *server) handleReader(w http.ResponseWriter, r *http.Request) {
 		view = "unread"
 		filter.UnreadOnly = true
 	}
+	var feedID int64
 	if fid := q.Get("feed"); fid != "" {
 		if id, err := strconv.ParseInt(fid, 10, 64); err == nil {
+			feedID = id
 			filter.FeedID = id
 		}
 	}
+
+	page := 1
+	if p, err := strconv.Atoi(q.Get("page")); err == nil && p > 1 {
+		page = p
+	}
+	filter.Offset = (page - 1) * readerPageSize
+	filter.Limit = readerPageSize + 1 // fetch one extra to detect a next page
+
 	items, err := s.st.ListItems(filter)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	hasNext := len(items) > readerPageSize
+	if hasNext {
+		items = items[:readerPageSize]
+	}
 	views := make([]itemView, 0, len(items))
 	for _, it := range items {
 		views = append(views, toItemView(it))
 	}
+
+	pageURL := func(p int) string {
+		v := url.Values{"view": {view}, "page": {strconv.Itoa(p)}}
+		if feedID != 0 {
+			v.Set("feed", strconv.FormatInt(feedID, 10))
+		}
+		return "/reader?" + v.Encode()
+	}
 	data := struct {
-		View  string
-		Items []itemView
-	}{view, views}
+		View    string
+		Items   []itemView
+		Page    int
+		HasPrev bool
+		HasNext bool
+		PrevURL string
+		NextURL string
+	}{
+		View:    view,
+		Items:   views,
+		Page:    page,
+		HasPrev: page > 1,
+		HasNext: hasNext,
+		PrevURL: pageURL(page - 1),
+		NextURL: pageURL(page + 1),
+	}
 	s.render(w, "reader", "Reader", "reader", data)
 }
 
-// handleVideo renders a YouTube-style grid of the video items found in the
-// current feeds. An item counts as a video when youtubeID can pull a video ID
-// from its GUID or link; thumbnails fall back to YouTube's still when the feed
-// carried none.
+const videoGridSize = 48
+
+// handleVideo renders a YouTube-style grid of the video items found across the
+// current feeds. By default it leads with the most recently published videos;
+// ?sort=shuffle surfaces a random sample to discover older uploads instead. An
+// item counts as a video when youtubeID can pull a video ID from its GUID or
+// link; thumbnails fall back to YouTube's still when the feed carried none.
 func (s *server) handleVideo(w http.ResponseWriter, r *http.Request) {
-	items, err := s.st.ListItems(store.ItemFilter{Limit: 300})
+	sort := r.URL.Query().Get("sort")
+	if sort != "shuffle" {
+		sort = "latest"
+	}
+	// Pull more than we show: the SQL filter is approximate, so a few rows may
+	// fail youtubeID validation below.
+	filter := store.ItemFilter{VideoOnly: true, Limit: videoGridSize * 3}
+	filter.Random = sort == "shuffle"
+	items, err := s.st.ListItems(filter)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	views := make([]itemView, 0, 48)
+	views := make([]itemView, 0, videoGridSize)
 	for _, it := range items {
 		v := toItemView(it)
 		if v.VideoID == "" {
@@ -201,10 +249,14 @@ func (s *server) handleVideo(w http.ResponseWriter, r *http.Request) {
 			v.Image = "https://i.ytimg.com/vi/" + v.VideoID + "/hqdefault.jpg"
 		}
 		views = append(views, v)
+		if len(views) >= videoGridSize {
+			break
+		}
 	}
 	data := struct {
+		Sort  string
 		Items []itemView
-	}{views}
+	}{sort, views}
 	s.render(w, "video", "Video", "video", data)
 }
 

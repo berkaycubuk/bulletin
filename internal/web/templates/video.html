@@ -1,7 +1,15 @@
 {{define "body"}}
 {{with .Data}}
 <div class="video-page">
-  <h1 class="video-head">Video</h1>
+  <div class="video-bar">
+    <h1 class="video-head">Video</h1>
+    {{if .Items}}
+    <div class="video-tabs">
+      <a href="/video?sort=latest" class="{{if eq .Sort "latest"}}on{{end}}">Latest</a>
+      <a href="/video?sort=shuffle" class="{{if eq .Sort "shuffle"}}on{{end}}">↻ Shuffle</a>
+    </div>
+    {{end}}
+  </div>
 
   {{if not .Items}}
   <p class="empty">No videos in your feeds yet. Subscribe to a YouTube channel (or any feed with video) and hit Refresh.</p>

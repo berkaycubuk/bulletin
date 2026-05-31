@@ -194,9 +194,19 @@ button.dismiss:hover, .feed-table .del:hover { color: var(--accent); border-colo
 .row-side { display: flex; flex-direction: column; gap: 0.4rem; align-items: center; }
 .row-side .ext, .row-side .mark { color: var(--muted); }
 .mark { background: none; border: 0; cursor: pointer; font-size: 1rem; color: var(--muted); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 0.5rem; }
+.pager a { padding: 0.4rem 0.8rem; border: 1px solid var(--rule); border-radius: 4px; color: var(--ink); }
+.pager a:hover { border-color: var(--accent); color: var(--accent); }
+.pager .disabled { padding: 0.4rem 0.8rem; color: var(--muted); opacity: 0.5; }
+.pager-page { font-size: 0.85rem; color: var(--muted); }
 
 /* ---------- Video ---------- */
-.video-head { font-family: var(--serif); font-size: 2rem; margin: 0 0 1.25rem; }
+.video-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0 0 1.25rem; }
+.video-head { font-family: var(--serif); font-size: 2rem; margin: 0; }
+.video-tabs { display: flex; gap: 0.5rem; }
+.video-tabs a { padding: 0.4rem 0.8rem; border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); font-size: 0.9rem; }
+.video-tabs a:hover { border-color: var(--accent); color: var(--accent); }
+.video-tabs a.on { color: var(--ink); border-color: var(--accent); font-weight: 600; }
 .video-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

@@ -28,6 +28,14 @@
     </li>
     {{end}}
   </ul>
+
+  {{if or .HasPrev .HasNext}}
+  <nav class="pager">
+    {{if .HasPrev}}<a class="pager-prev" href="{{.PrevURL}}">‹ Newer</a>{{else}}<span class="pager-prev disabled">‹ Newer</span>{{end}}
+    <span class="pager-page">Page {{.Page}}</span>
+    {{if .HasNext}}<a class="pager-next" href="{{.NextURL}}">Older ›</a>{{else}}<span class="pager-next disabled">Older ›</span>{{end}}
+  </nav>
+  {{end}}
 </div>
 {{end}}
 {{end}}
