@@ -1,0 +1,25 @@
+{{define "base"}}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Bulletin</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Bulletin</a>
+    <nav>
+      <a href="/" class="{{if eq .Active "newspaper"}}on{{end}}">Newspaper</a>
+      <a href="/reader" class="{{if eq .Active "reader"}}on{{end}}">Reader</a>
+      <a href="/feeds" class="{{if eq .Active "feeds"}}on{{end}}">Feeds</a>
+      <a href="/discover" class="{{if eq .Active "discover"}}on{{end}}">Discover{{if .DiscoverCount}} <span class="badge">{{.DiscoverCount}}</span>{{end}}</a>
+    </nav>
+    <form class="refresh" method="post" action="/refresh">
+      <button type="submit" title="Fetch feeds and discover new ones">↻ Refresh</button>
+    </form>
+  </header>
+  <main>{{template "body" .}}</main>
+  <script src="/static/app.js"></script>
+</body>
+</html>{{end}}

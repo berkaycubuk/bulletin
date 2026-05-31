@@ -1,0 +1,15 @@
+{{define "body"}}
+{{with .Data}}
+<article class="article">
+  <a class="back" href="javascript:history.back()">← Back</a>
+  <h1>{{.Item.Title}}</h1>
+  <div class="article-meta">
+    <span class="src">{{.Item.FeedTitle}}</span>
+    {{if .When}} · {{.When}}{{end}}
+    {{if .Item.Author}} · {{.Item.Author}}{{end}}
+    {{if .Item.Link}} · <a href="{{.Item.Link}}" target="_blank" rel="noopener">original ↗</a>{{end}}
+  </div>
+  <div class="article-body">{{safeHTML .Content}}</div>
+</article>
+{{end}}
+{{end}}

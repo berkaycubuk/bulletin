@@ -1,0 +1,35 @@
+{{define "body"}}
+{{with .Data}}
+<div class="feeds">
+  <h1>Feeds</h1>
+
+  <form class="add-feed" method="post" action="/feeds">
+    <input type="text" name="url" placeholder="https://example.com  (feed or site URL)" value="{{.Input}}" autofocus>
+    <button type="submit">Add</button>
+  </form>
+  {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+
+  {{if not .Feeds}}
+  <p class="empty">No feeds yet. Paste a feed or site URL above — rss will detect the feed.</p>
+  {{end}}
+
+  <table class="feed-table">
+    {{range .Feeds}}
+    <tr>
+      <td class="f-unread">{{if .UnreadCount}}<span class="badge">{{.UnreadCount}}</span>{{end}}</td>
+      <td class="f-title">
+        <a href="/reader?feed={{.ID}}&view=all">{{if .Title}}{{.Title}}{{else}}(untitled){{end}}</a>
+        {{if eq .Status "error"}}<span class="err-tag" title="{{.Error}}">error</span>{{end}}
+        <div class="f-url">{{.URL}}</div>
+      </td>
+      <td class="f-actions">
+        <form method="post" action="/feeds/{{.ID}}/delete" onsubmit="return confirm('Unsubscribe from this feed?')">
+          <button class="del">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {{end}}
+  </table>
+</div>
+{{end}}
+{{end}}

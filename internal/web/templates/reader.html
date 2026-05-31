@@ -1,0 +1,32 @@
+{{define "body"}}
+{{with .Data}}
+<div class="reader">
+  <div class="reader-tabs">
+    <a href="/reader?view=unread" class="{{if eq .View "unread"}}on{{end}}">Unread</a>
+    <a href="/reader?view=starred" class="{{if eq .View "starred"}}on{{end}}">Starred</a>
+    <a href="/reader?view=all" class="{{if eq .View "all"}}on{{end}}">All</a>
+  </div>
+
+  {{if not .Items}}
+  <p class="empty">Nothing here. Hit Refresh, or switch tabs.</p>
+  {{end}}
+
+  <ul class="item-list">
+    {{range .Items}}
+    <li class="row {{if .Read}}read{{end}}" data-row="{{.ID}}">
+      <button class="star {{if .Starred}}on{{end}}" data-star="{{.ID}}" title="Star">★</button>
+      <div class="row-main">
+        <a class="row-title" href="/item/{{.ID}}">{{.Title}}</a>
+        <div class="row-meta"><span class="src">{{.FeedTitle}}</span> · {{.When}}</div>
+        {{if .Excerpt}}<p class="row-excerpt">{{.Excerpt}}</p>{{end}}
+      </div>
+      <div class="row-side">
+        <a class="ext" href="{{.Link}}" target="_blank" rel="noopener" title="Open original">↗</a>
+        <button class="mark" data-read="{{.ID}}" title="Toggle read">{{if .Read}}✓{{else}}○{{end}}</button>
+      </div>
+    </li>
+    {{end}}
+  </ul>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,27 @@
+{{define "body"}}
+<div class="discover-page">
+  <h1>Discovered feeds</h1>
+  <p class="hint">Sources found in the links of feeds you already follow, ranked by how many of your feeds point to them.</p>
+
+  {{if not .Data}}
+  <p class="empty">Nothing pending. Add some feeds and hit Refresh — discoveries surface from the links inside what you read.</p>
+  {{end}}
+
+  <ul class="discover-list">
+    {{range .Data}}
+    <li>
+      <div class="dl-score" title="linked by {{.Score}} of your feeds">{{.Score}}</div>
+      <div class="dl-main">
+        <div class="dl-title">{{if .Title}}{{.Title}}{{else}}{{.SiteURL}}{{end}}</div>
+        <div class="dl-url"><a href="{{.SiteURL}}" target="_blank" rel="noopener">{{.SiteURL}}</a></div>
+        <div class="dl-feed">{{.FeedURL}}</div>
+      </div>
+      <div class="dl-actions">
+        <form method="post" action="/discover/{{.ID}}/approve"><button class="approve">＋ Follow</button></form>
+        <form method="post" action="/discover/{{.ID}}/dismiss"><button class="dismiss">Dismiss</button></form>
+      </div>
+    </li>
+    {{end}}
+  </ul>
+</div>
+{{end}}

@@ -1,0 +1,67 @@
+{{define "body"}}
+{{with .Data}}
+<div class="paper-head">
+  <div class="masthead">
+    <h1>Bulletin</h1>
+    <div class="dateline">
+      <a class="nav-day" href="/?date={{.PrevDate}}&range={{.Range}}" title="Previous day">‹</a>
+      <span class="edition">{{.Date}}{{if .IsToday}} · Today{{end}}</span>
+      {{if not .IsToday}}<a class="nav-day" href="/?date={{.NextDate}}&range={{.Range}}" title="Next day">›</a>{{end}}
+    </div>
+    <div class="range-toggle">
+      <a href="/?date={{.Date}}&range=day" class="{{if eq .Range "day"}}on{{end}}">Day</a>
+      <a href="/?date={{.Date}}&range=week" class="{{if eq .Range "week"}}on{{end}}">Week</a>
+    </div>
+  </div>
+  <p class="count">{{.Total}} item{{if ne .Total 1}}s{{end}}</p>
+</div>
+
+<div class="paper-layout">
+  <section class="frontpage">
+    {{if not .Groups}}
+      <p class="empty">No items for this edition. Try <a href="/?range=week&date={{.Date}}">the weekly view</a> or hit Refresh.</p>
+    {{end}}
+    {{range .Groups}}
+    <section class="paper-section">
+      <h2 class="section-title">{{.FeedTitle}}</h2>
+      <div class="columns">
+        {{range .Items}}
+        <article class="clip {{if .Read}}read{{end}}">
+          <a class="headline" href="{{.Link}}" target="_blank" rel="noopener">{{.Title}}</a>
+          <div class="byline">{{.When}}</div>
+          {{if .Excerpt}}<p class="excerpt">{{.Excerpt}}</p>{{end}}
+          <div class="clip-actions">
+            <a href="/item/{{.ID}}">Read here</a>
+            <button class="star {{if .Starred}}on{{end}}" data-star="{{.ID}}" title="Star">★</button>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+  </section>
+
+  <aside class="sidebar">
+    <h2>Discovered feeds</h2>
+    {{if .Discoveries}}
+    <p class="hint">New sources found in what you read.</p>
+    <ul class="discoveries">
+      {{range .Discoveries}}
+      <li>
+        <div class="d-title">{{if .Title}}{{.Title}}{{else}}{{.SiteURL}}{{end}}</div>
+        <div class="d-meta">linked by {{.Score}} source{{if ne .Score 1}}s{{end}}</div>
+        <div class="d-actions">
+          <form method="post" action="/discover/{{.ID}}/approve"><button class="approve">＋ Follow</button></form>
+          <form method="post" action="/discover/{{.ID}}/dismiss"><button class="dismiss">dismiss</button></form>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    <a class="see-all" href="/discover">See all →</a>
+    {{else}}
+    <p class="hint">Nothing discovered yet. Add a few feeds and hit Refresh — new sources linked from your reading will surface here.</p>
+    {{end}}
+  </aside>
+</div>
+{{end}}
+{{end}}
